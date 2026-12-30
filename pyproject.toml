@@ -37,13 +37,13 @@ watch = [
     "watchdog>=4.0",
 ]
 souwen = [
-    "souwen>=0.1.0",
+    "souwen>=1.1.0,<=1.1.1",
 ]
 dev = [
     "pytest>=8.0",
 ]
 all = [
-    "superweb2pdf[capture,watch,souwen]",
+    "superweb2pdf[capture,watch]",
 ]
 
 [project.scripts]

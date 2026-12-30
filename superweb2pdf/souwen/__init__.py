@@ -1,6 +1,5 @@
-"""SouWen 插件集成子包 — 将 SuperWeb2PDF 注册为 SouWen 的外部数据源。
+"""旧版 SouWen 插件适配层，适用于 SouWen 1.1.0 和 1.1.1。
 
-仅在 SouWen (`pip install souwen`) 已安装时有实际效果。
 entry_point 声明在 pyproject.toml:
 
     [project.entry-points."souwen.plugins"]

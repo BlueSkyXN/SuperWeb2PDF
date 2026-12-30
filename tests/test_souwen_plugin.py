@@ -3,15 +3,27 @@
 from __future__ import annotations
 
 import asyncio
+from importlib.metadata import PackageNotFoundError, version
 from unittest.mock import patch
 
 import pytest
+from PIL import Image
 
-pytest.importorskip("souwen")
+# SouWen 1.1.0 reports 1.0.0 in __version__. Use the installed distribution.
+try:
+    souwen_version = version("souwen")
+except PackageNotFoundError:
+    pytest.skip("SouWen is not installed", allow_module_level=True)
+if souwen_version not in {"1.1.0", "1.1.1"}:
+    pytest.skip(
+        f"SouWen {souwen_version} is outside the legacy plugin range", allow_module_level=True
+    )
 
 from souwen.models import FetchResponse, FetchResult  # noqa: E402
 from souwen.registry.adapter import SourceAdapter  # noqa: E402
+from souwen.web.fetch import fetch_content  # noqa: E402
 
+from superweb2pdf.backends import HeadlessBackend  # noqa: E402
 from superweb2pdf.errors import SuperWeb2PDFError  # noqa: E402
 from superweb2pdf.result import ConversionResult, PageInfo  # noqa: E402
 from superweb2pdf.souwen.client import SuperWeb2PdfClient  # noqa: E402
@@ -178,6 +190,24 @@ class TestMockedConversion:
 class TestHandler:
     def test_handler_is_async(self):
         assert asyncio.iscoroutinefunction(superweb2pdf_fetch_handler)
+
+    @pytest.mark.asyncio
+    async def test_souwen_dispatches_and_returns_pdf_summary(self):
+        image = Image.new("RGB", (200, 500), "white")
+        with (
+            patch("souwen.web.fetch.validate_fetch_url", return_value=(True, "")),
+            patch.object(HeadlessBackend, "available", True),
+            patch.object(HeadlessBackend, "capture", return_value=image) as capture,
+        ):
+            response = await fetch_content(["https://example.com"], providers=["superweb2pdf"])
+
+        capture.assert_called_once()
+        assert response.total_ok == 1
+        result = response.results[0]
+        assert result.source == "superweb2pdf"
+        assert result.raw["page_count"] == 2
+        assert result.raw["file_size_bytes"] > 0
+        assert result.content_format == "markdown"
 
     @pytest.mark.asyncio
     async def test_handler_returns_fetch_response(self):
