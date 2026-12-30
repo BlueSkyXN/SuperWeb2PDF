@@ -29,7 +29,7 @@
 
 ```bash
 # 克隆并安装（开发模式）
-git clone https://github.com/<your-org>/SuperWeb2PDF.git
+git clone https://github.com/BlueSkyXN/SuperWeb2PDF.git
 cd SuperWeb2PDF
 pip install -e .
 
@@ -56,13 +56,14 @@ pip install -e .
 ### 可选依赖
 
 ```bash
-# 未来 --url 无头浏览器模式
+# --url / --cdp 浏览器抓取模式
 pip install -e ".[capture]"    # playwright
+playwright install chromium    # 首次使用无头 Chromium 前执行
 
-# 未来 --watch 文件夹监控模式
+# --watch 文件夹监控模式
 pip install -e ".[watch]"      # watchdog
 
-# 全部可选依赖
+# 同时安装浏览器抓取和文件夹监控，不引入 SouWen
 pip install -e ".[all]"
 ```
 
@@ -252,12 +253,12 @@ extension/                  # Chrome 截图扩展（MV3）
 
 ```bash
 # 安装开发环境
-git clone https://github.com/<your-org>/SuperWeb2PDF.git
+git clone https://github.com/BlueSkyXN/SuperWeb2PDF.git
 cd SuperWeb2PDF
-pip install -e ".[all]"
+python3 -m pip install -e ".[all,dev]"
 
 # 运行测试
-python -m pytest tests/ -v
+python3 -m pytest tests/ -v
 
 # 项目结构
 # superweb2pdf/     — 主代码
@@ -273,47 +274,23 @@ python -m pytest tests/ -v
 3. 提交更改并推送
 4. 发起 Pull Request
 
-## 🔌 SouWen 集成
+## 🔌 旧版 SouWen 插件
 
-SuperWeb2PDF 可作为 [SouWen](https://github.com/BlueSkyXN/SouWen) 的外部插件自动注册，
-为 SouWen 的多源搜索系统提供网页截图转 PDF 功能。
+SuperWeb2PDF 可以独立使用。使用新版 [SouWen](https://github.com/BlueSkyXN/SouWen) 时，请直接用 `superweb2pdf --url https://example.com -o page.pdf` 保存 PDF，浏览器依赖见上方「可选依赖」。
 
-### 安装方式
+旧插件仅支持 SouWen **1.1.0 和 1.1.1**。1.2.0 会拒绝此适配器的注册参数。SouWen 后来[移除了旧插件机制](https://github.com/BlueSkyXN/SouWen/pull/226)，3.4.0 已无该入口。
 
-**方式一：从 SouWen 侧安装（推荐）**
-
-```bash
-pip install "souwen[web2pdf]"
-```
-
-**方式二：独立安装后自动发现**
+如需维护旧版集成，请在单独的 Python 虚拟环境中，从本仓库根目录安装，避免降级已有的 SouWen。以下示例使用 1.1.1，也可将 Git 标签换成 `1.1.0`。
 
 ```bash
-pip install souwen
-pip install "superweb2pdf[capture]"
-```
-
-两种方式都会通过 setuptools entry_points 自动注册到 SouWen。
-
-### 使用
-
-安装后可通过 SouWen CLI 调用：
-
-```bash
+python3 -m pip install -e ".[souwen,capture]" "souwen @ git+https://github.com/BlueSkyXN/SouWen.git@1.1.1"
+playwright install chromium
 souwen fetch https://example.com -p superweb2pdf
 ```
 
-或在 Python 代码中：
+旧版 SouWen 通过 `souwen.plugins` 自动发现插件。`fetch` 在内存中生成 PDF，返回页数、文件大小等摘要，不会把 PDF 保存到磁盘。详见 [SouWen 1.1.1 插件规范](https://github.com/BlueSkyXN/SouWen/blob/1.1.1/docs/plugin-integration-spec.md)。
 
-```python
-from souwen.web.fetch import fetch_content
-result = await fetch_content(["https://example.com"], providers=["superweb2pdf"])
-```
-
-### 对接规范
-
-如需了解 SouWen 插件系统的完整对接规范，请参考：
-[SouWen Plugin Integration Spec](https://github.com/BlueSkyXN/SouWen/blob/main/docs/plugin-integration-spec.md)
+在该环境中安装 `pytest` 和 `pytest-asyncio` 后，可运行 `python3 -m pytest tests/test_souwen_plugin.py -v --tb=short`。常规测试只在安装了 SouWen 1.1.0 或 1.1.1 时运行这组用例。
 
 ## 许可证
 
